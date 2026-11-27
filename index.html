@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Prestação de Contas de Rota — Sidicom ERP</title>
+<script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=ssi82xkXjMmmoTAE99_zCjAItdgBzlg9DhX_3PboQ8X0hrRJPpJeQz8sM_pDbpUQDrm1BNkC4skMTQY5GE_tVjLqZSEr03soWGscFaLMj28PIC3SU91CL_DtFQyMWMuqX7wF3PFEYFc-EgXg3AWYiSyE7dq8cL406_0f4J0aExXDwy4mE2Y4tpyhKxZo2bD1QqcpN6Rj4ydsCF3ERzGUhEStLwWsN88kweXM8QeZciP_lJgUI6Y_6cq280rJ8s-h9bQt0mfi2DHxynpqY2fIhOpzOWs1fbejcNp-geVAHN8Kqhp9T07NFGEF5PdZwHb_KoZHZX3sW6yLrkvpS0LCXcaOxly3ZW8wZQHydheJB0w" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBME9XUXhaV0kyTURCa00yWTRZV0poTURBd05qWXhORGd5TnpFMVlXSTBZVEExWWpCaFpEY3hZbVF6TkRkaU1EVVNDeElIRU8zNC1OS3dHeGdCJmZpbGVuYW1lPVNpc3RlbWFfUHJlc3RhY2FvX0NvbnRhc19Sb3RhLmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --navy: #1B365D;
+    --navy-2: #2C5282;
+    --bg: #F1F5F9;
+    --surface: #FFFFFF;
+    --border: #CBD5E1;
+    --text: #0F172A;
+    --muted: #64748B;
+    --green: #15803D;
+    --green-bg: #DCFCE7;
+    --amber: #B45309;
+    --amber-bg: #FEF3C7;
+    --red: #B91C1C;
+    --red-bg: #FEE2E2;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 13.5px; }
+
+  /* Topbar */
+  .topbar {
+    background: var(--navy);
+    color: #fff;
+    padding: 12px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  .topbar h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
+  .topbar small { color: #CBD5E1; font-size: 12px; display: block; margin-top: 2px; }
+  .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .btn {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .btn:hover { filter: brightness(0.95); }
+  .btn-light { background: #fff; color: var(--navy); }
+  .btn-green { background: #16A34A; color: #fff; }
+  .btn-red { background: #DC2626; color: #fff; }
+  .btn-navy { background: var(--navy); color: #fff; }
+
+  .wrap { max-width: 1480px; margin: 16px auto; padding: 0 16px 40px; }
+
+  /* Step 1: Upload + Route Header */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .upload-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+  @media (max-width: 900px) { .upload-grid { grid-template-columns: 1fr; } }
+
+  .drop-box {
+    border: 2px dashed #64748B;
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+    background: #F8FAFC;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .drop-box:hover, .drop-box.drag { border-color: var(--navy); background: #EBF8FF; }
+  .drop-box strong { color: var(--navy); display: block; font-size: 13.5px; }
+  .drop-box span { color: var(--muted); font-size: 11.5px; }
+
+  .fields-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .field input, .field select {
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    background: #fff;
+    color: var(--text);
+  }
+  .field input.highlight-input { background: #FFFBEB; border-color: #F59E0B; font-weight: 600; }
+
+  /* Tabs */
+  .nav-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 6px;
+  }
+  .nav-tab {
+    padding: 9px 18px;
+    border: none;
+    border-radius: 6px 6px 0 0;
+    background: #E2E8F0;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .nav-tab.active { background: var(--navy); color: #fff; }
+
+  /* KPI Strip */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi-card {
+    background: #F8FAFC;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--navy);
+    border-radius: 6px;
+    padding: 9px 12px;
+  }
+  .kpi-card small { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; display: block; }
+  .kpi-card strong { font-size: 16px; color: var(--navy); margin-top: 2px; display: block; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; max-height: 64vh; border: 1px solid var(--border); border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    background: var(--navy);
+    color: #fff;
+    padding: 8px 6px;
+    font-weight: 600;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    white-space: nowrap;
+  }
+  th.sub-hdr { background: var(--navy-2); font-size: 11.5px; }
+  td { border: 1px solid var(--border); padding: 4px 6px; white-space: nowrap; }
+  tbody tr:nth-child(even) { background: #F8FAFC; }
+  tbody tr:hover { background: #F1F5F9; }
+
+  td input, td select {
+    width: 100%;
+    padding: 4px 6px;
+    border: 1px solid #CBD5E1;
+    border-radius: 4px;
+    font-size: 12.5px;
+    background: #fff;
+  }
+  td input.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td input:disabled { background: #E2E8F0; color: #94A3B8; }
+
+  .pill { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; display: inline-block; }
+  .pill-avista { background: #DBEAFE; color: #1E40AF; }
+  .pill-haver { background: #F3E8FF; color: #6B21A8; }
+  .pill-ok { background: var(--green-bg); color: var(--green); }
+  .pill-falta { background: var(--amber-bg); color: var(--amber); }
+  .pill-err { background: var(--red-bg); color: var(--red); }
+
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .filter-bar input, .filter-bar select { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+
+  /* Resultado Final (Etapa 3) */
+  .res-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid var(--navy);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .res-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .res-table tr.tot-row td {
+    background: #E2E8F0;
+    font-weight: 700;
+    border-top: 2px solid var(--navy);
+    border-bottom: 2px solid var(--navy);
+  }
+  .recon-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 800px) { .recon-boxes { grid-template-columns: 1fr; } }
+  .r-box { border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; background: #F8FAFC; }
+  .r-line { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #E2E8F0; font-size: 13px; }
+  .r-line.tot { border-bottom: none; border-top: 2px solid var(--navy); margin-top: 4px; padding-top: 7px; font-weight: 700; font-size: 14px; }
+
+  .hidden { display: none !important; }
+
+  @media print {
+    body { background: #fff; }
+    .topbar, .no-print, .nav-tabs, #view-etapa2 { display: none !important; }
+    #view-etapa3 { display: block !important; border: none; box-shadow: none; padding: 0; }
+    .wrap { margin: 0; padding: 0; max-width: 100%; }
+    th { background: #1B365D !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    th.sub-hdr { background: #2C5282 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>Sistema de Prestação de Contas de Rota</h1>
+    <small>Fluxo Direto: Relatório Bruto Sidicom ERP &rarr; Prestação de Contas da Rota &rarr; Resultado Final</small>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-red" onclick="zerarSistema()">Zerar / Nova Rota</button>
+    <button class="btn btn-light" onclick="baixarExcelCompleto()">Baixar Excel (.xlsx)</button>
+    <button class="btn btn-green" onclick="window.print()">Imprimir / Salvar PDF</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- PAINEL DE ENTRADA (ZERADO E SEM BANCO DE DADOS) -->
+  <div class="panel no-print">
+    <div class="upload-grid">
+      <div class="drop-box" id="dropBox" onclick="document.getElementById('erpFile').click()">
+        <strong>1. Puxar Arquivo Bruto do ERP</strong>
+        <span>Arraste o .xls / .xlsx do Sidicom aqui ou clique para abrir</span>
+        <input type="file" id="erpFile" accept=".xls,.xlsx,.csv" class="hidden" onchange="lerArquivoERP(this.files[0])">
+      </div>
+
+      <div class="fields-grid">
+        <div class="field">
+          <label>Rota</label>
+          <select id="selRota" onchange="aoMudarRota()">
+            <option value="03 - BARRA DO CORDA">03 - BARRA DO CORDA</option>
+            <option value="06 - POÇÃO DE PEDRAS">06 - POÇÃO DE PEDRAS</option>
+            <option value="07 - LAGO DA PEDRA" selected>07 - LAGO DA PEDRA</option>
+            <option value="9 - ZÉ DOCA">9 - ZÉ DOCA</option>
+            <option value="12 - COROATÁ">12 - COROATÁ</option>
+            <option value="13 - ITAPECURU">13 - ITAPECURU</option>
+            <option value="14 - SANTA LUZIA">14 - SANTA LUZIA</option>
+            <option value="15 - PRESIDENTE DUTRA">15 - PRESIDENTE DUTRA</option>
+            <option value="16 - CAXIAS">16 - CAXIAS</option>
+            <option value="18 - SÃO MATEUS">18 - SÃO MATEUS</option>
+            <option value="19 - PEDREIRAS">19 - PEDREIRAS</option>
+            <option value="23 - TIMON">23 - TIMON</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Consultor(a)</label>
+          <input type="text" id="inpConsultor" value="ARNALDO" oninput="atualizarResultado()">
+        </div>
+        <div class="field">
+          <label>Fechamento por</label>
+          <input type="text" id="inpResp" value="ALEXANDRE" oninput="atualizarResultado()">
+        </div>
+        <div class="field">
+          <label>Data Fechamento</label>
+          <input type="date" id="inpData" oninput="atualizarResultado()">
+        </div>
+        <div class="field">
+          <label>Mês Ref. (À Vista)</label>
+          <input type="month" id="inpMesRef" onchange="recalcularClassificacao()">
+        </div>
+        <div class="field">
+          <label>DH Checklist (R$)</label>
+          <input type="number" step="0.01" id="inpDhCheck" class="highlight-input" placeholder="0,00" oninput="atualizarResultado()">
+        </div>
+        <div class="field">
+          <label>Outros Checklist (R$)</label>
+          <input type="number" step="0.01" id="inpOutrosCheck" class="highlight-input" placeholder="0,00" oninput="atualizarResultado()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABAS DO PROCESSO 2 E 3 -->
+  <div class="nav-tabs no-print">
+    <button class="nav-tab active" id="btnTab2" onclick="abrirAba(2)">2. Prestação de Contas da Rota (<span id="badgeCount">0</span> títulos)</button>
+    <button class="nav-tab" id="btnTab3" onclick="abrirAba(3)">3. Resultado Final da Prestação de Contas</button>
+  </div>
+
+  <!-- ETAPA 2: PRESTAÇÃO DE CONTAS DA ROTA -->
+  <div id="view-etapa2" class="panel">
+    <div class="kpis">
+      <div class="kpi-card"><small>Total Títulos ERP</small><strong id="kpiErpTotal">R$ 0,00</strong></div>
+      <div class="kpi-card"><small>Total DH Lançado</small><strong id="kpiDhTotal">R$ 0,00</strong></div>
+      <div class="kpi-card"><small>Total BANCO Lançado</small><strong id="kpiBancoTotal">R$ 0,00</strong></div>
+      <div class="kpi-card"><small>Total CCT (Cartão)</small><strong id="kpiCctTotal">R$ 0,00</strong></div>
+      <div class="kpi-card"><small>Total BOLETO (Haver)</small><strong id="kpiBolTotal">R$ 0,00</strong></div>
+      <div class="kpi-card" style="border-left-color:#B45309;"><small>Faltas / Sem Cidade</small><strong id="kpiPendencias">0 faltas | 0 s/ cidade</strong></div>
+    </div>
+
+    <div class="filter-bar">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input type="text" id="txtBusca" placeholder="Buscar cliente ou número..." style="width:240px;" oninput="renderTabelaRota()">
+        <select id="selFiltro" onchange="renderTabelaRota()">
+          <option value="TODOS">Mostrar todos os títulos</option>
+          <option value="SEM_CIDADE">Sem Cidade selecionada</option>
+          <option value="DIF">Com Diferença ou FALTA</option>
+          <option value="AVISTA">Somente À VISTA</option>
+          <option value="HAVER">Somente HAVER</option>
+        </select>
+        <button class="btn btn-navy" onclick="aplicarCidadeEmLote()">Aplicar 1ª Cidade aos vazios</button>
+      </div>
+      <div style="font-size:12px; color:var(--muted);">
+        Dica: Use <strong>Tab</strong> para navegar rápido entre <strong>DH</strong>, <strong>BANCO</strong> e <strong>CCT</strong>.
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Número</th>
+            <th>Clientes</th>
+            <th>NOME</th>
+            <th style="min-width:175px;">Cidade (Rota)</th>
+            <th>Mov</th>
+            <th>Tipo</th>
+            <th>Cob</th>
+            <th>Valor ERP</th>
+            <th style="width:85px;">Situação</th>
+            <th style="width:95px;">DH</th>
+            <th style="width:95px;">BANCO</th>
+            <th style="width:95px;">CCT</th>
+            <th style="width:95px;">BOLETO</th>
+            <th>Diferença</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyRota">
+          <tr>
+            <td colspan="14" style="text-align:center; padding:28px; color:#64748B;">
+              Sistema zerado. Puxe o arquivo bruto do Sidicom ERP no quadro acima para montar a tabela automaticamente.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ETAPA 3: RESULTADO FINAL -->
+  <div id="view-etapa3" class="panel hidden">
+    <div class="res-header">
+      <div>
+        <strong style="font-size:16px; color:var(--navy);" id="lblResRota">PRESTAÇÃO DE CONTAS — ROTA 07 - LAGO DA PEDRA</strong>
+        <div style="font-size:12px; color:var(--muted); margin-top:3px;" id="lblResInfo">Consultor(a): ARNALDO | Fechamento: ALEXANDRE</div>
+      </div>
+      <div style="text-align:right;">
+        <small style="color:var(--muted); font-weight:700;">COMISSÃO (10%)</small>
+        <strong style="display:block; font-size:16px; color:var(--green);" id="lblResComissao">R$ 0,00</strong>
+      </div>
+    </div>
+
+    <div class="table-wrap" style="max-height:none;">
+      <table class="res-table">
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:20%;">CIDADES</th>
+            <th colspan="4" class="sub-hdr">HAVER (MESES ANTERIORES)</th>
+            <th colspan="3" class="sub-hdr">À VISTA (MÊS ATUAL)</th>
+            <th rowspan="2" style="width:12%;">TOTAL CIDADE</th>
+          </tr>
+          <tr>
+            <th>DINHEIRO</th>
+            <th>DEPÓSITO</th>
+            <th>CARTÃO</th>
+            <th>BOLETOS</th>
+            <th>DINHEIRO</th>
+            <th>DEPÓSITO</th>
+            <th>CARTÃO</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyResultado"></tbody>
+      </table>
+    </div>
+
+    <div class="recon-boxes">
+      <div class="r-box">
+        <div class="r-line"><span>DH CHECKLIST:</span><strong id="outDhCheck">R$ 0,00</strong></div>
+        <div class="r-line"><span>DH RELATÓRIO:</span><strong id="outDhRel">R$ 0,00</strong></div>
+        <div class="r-line tot"><span>DIFERENÇA DH:</span><strong id="outDhDif">R$ 0,00</strong></div>
+      </div>
+      <div class="r-box">
+        <div class="r-line"><span>OUTROS CHECKLIST:</span><strong id="outOutrosCheck">R$ 0,00</strong></div>
+        <div class="r-line"><span>OUTROS RELATÓRIO:</span><strong id="outOutrosRel">R$ 0,00</strong></div>
+        <div class="r-line tot"><span>DIFERENÇA OUTROS:</span><strong id="outOutrosDif">R$ 0,00</strong></div>
+      </div>
+    </div>
+
+    <div class="recon-boxes" style="margin-top:10px;">
+      <div class="r-box" style="background:#EBF8FF; border-color:#93C5FD;">
+        <div class="r-line"><span>SOMA RELATÓRIO:</span><strong id="outSomaRel">R$ 0,00</strong></div>
+        <div class="r-line tot" style="color:var(--navy); font-size:15px;"><span>TOTAL GERAL:</span><strong id="outTotalGeral">R$ 0,00</strong></div>
+      </div>
+      <div class="r-box" style="display:flex; flex-direction:column; justify-content:space-between;">
+        <div style="font-size:11px; color:var(--muted);">
+          DECLARO ESTAR CIENTE QUE AS INFORMAÇÕES SOMADAS AQUI ESTÃO PAUTADAS NAS INFORMAÇÕES PREENCHIDAS POR MIM NO RELATÓRIO DA ROTA.
+        </div>
+        <div style="margin-top:18px; font-weight:700; font-size:12px;">ASS: ___________________________________________________</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Tabela fixa apenas com a estrutura das rotas e suas cidades (sem banco de dados de clientes)
+const ROTAS = {
+  "03 - BARRA DO CORDA": { consultor: "FERNANDO DAMAS", cidades: ["BARRA DO CORDA", "GRAJAÚ"] },
+  "06 - POÇÃO DE PEDRAS": { consultor: "FERNANDO DAMAS", cidades: ["ESPERANTINÓPOLIS", "IGARAPÉ GRANDE", "LAGO DO JUNCO", "LAGO DOS RODRIGUES", "POÇÃO DE PEDRAS", "SÃO ROBERTO"] },
+  "07 - LAGO DA PEDRA": { consultor: "ARNALDO", cidades: ["BOM LUGAR", "LAGO DA PEDRA", "LAGOA GRANDE", "MARAJÁ DO SENA", "PAULO RAMOS"] },
+  "9 - ZÉ DOCA": { consultor: "ARNALDO", cidades: ["ARAGUANA - MA", "BOA VISTA DO GURUPI", "BOM JARDIM", "CANDIDO MENDES - MA", "CARUTAPERA", "CENTRO DO GUILHERME", "CENTRO NOVO", "GODOFREDO VIANA - MA", "LUIS DOMINGUES - MA", "MARACAÇUMÉ", "NOVA OLINDA", "PRESIDENTE MEDICI - MA", "SANTA LUZIA DO PARUÁ", "ZÉ DOCA"] },
+  "12 - COROATÁ": { consultor: "GUILHERME", cidades: ["COROATÁ"] },
+  "13 - ITAPECURU": { consultor: "FERNANDO", cidades: ["ITAPECURU", "MIRANDA", "PIRAPEMAS", "SANTA RITA", "SÃO MATEUS"] },
+  "14 - SANTA LUZIA": { consultor: "FERNANDO DAMAS", cidades: ["ALTO ALEGRE DO PINDARÉ", "SANTA LUZIA"] },
+  "15 - PRESIDENTE DUTRA": { consultor: "GUILHERME", cidades: ["CAPINZAL", "DOM PEDRO", "GRAÇA ARANHA", "PRESIDENTE DUTRA", "S. ANTÔNIO DOS LOPES", "SÃO DOMINGOS", "SÃO JOSÉ DOS BASÍLIOS", "TUNTUM"] },
+  "16 - CAXIAS": { consultor: "EDINALDO", cidades: ["ALDEIAS ALTAS", "CAXIAS", "SÃO JOÃO DO SOTER"] },
+  "18 - SÃO MATEUS": { consultor: "FERNANDO SANTOS", cidades: ["SÃO MATEUS"] },
+  "19 - PEDREIRAS": { consultor: "ARNALDO", cidades: ["ALTO ALEGRE", "BERNARDO DO MEARIM", "PEDREIRAS", "PERITORÓ", "TRIZIDELA DO VALE"] },
+  "23 - TIMON": { consultor: "FERNANDO", cidades: ["MATÕES", "PARNARAMA", "TIMON"] }
+};
+
+let listaTitulos = [];
+
+// Inicializa data de hoje
+(function init() {
+  const hoje = new Date();
+  document.getElementById('inpData').value = hoje.toISOString().slice(0, 10);
+  document.getElementById('inpMesRef').value = hoje.toISOString().slice(0, 7);
+  atualizarResultado();
+})();
+
+function moeda(v) {
+  return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function numFmt(v) {
+  return v ? Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-';
+}
+
+function abrirAba(n) {
+  document.getElementById('btnTab2').classList.toggle('active', n === 2);
+  document.getElementById('btnTab3').classList.toggle('active', n === 3);
+  document.getElementById('view-etapa2').classList.toggle('hidden', n !== 2);
+  document.getElementById('view-etapa3').classList.toggle('hidden', n !== 3);
+  if (n === 3) atualizarResultado();
+}
+
+function aoMudarRota() {
+  const rota = document.getElementById('selRota').value;
+  if (ROTAS[rota]) {
+    document.getElementById('inpConsultor').value = ROTAS[rota].consultor;
+  }
+  renderTabelaRota();
+  atualizarResultado();
+}
+
+// Drag & Drop
+const dropBox = document.getElementById('dropBox');
+dropBox.addEventListener('dragover', e => { e.preventDefault(); dropBox.classList.add('drag'); });
+dropBox.addEventListener('dragleave', () => dropBox.classList.remove('drag'));
+dropBox.addEventListener('drop', e => {
+  e.preventDefault();
+  dropBox.classList.remove('drag');
+  if (e.dataTransfer.files.length) lerArquivoERP(e.dataTransfer.files[0]);
+});
+
+function converterDataExcel(val) {
+  if (!val) return '';
+  if (val instanceof Date && !isNaN(val)) return val.toISOString().slice(0, 10);
+  if (typeof val === 'number') {
+    const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+    return d.toISOString().slice(0, 10);
+  }
+  const s = String(val).trim();
+  const br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (br) return `${br[3]}-${br[2]}-${br[1]}`;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  return '';
+}
+
+function lerArquivoERP(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(evt) {
+    const data = new Uint8Array(evt.target.result);
+    const wb = XLSX.read(data, { type: 'array', cellDates: true });
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+    // Tenta identificar a rota pelo nome do arquivo (ex: ZE DOCA 0S.xls ou LAGO DA PEDRA.xls)
+    const nomeUpper = file.name.toUpperCase();
+    for (const chaveRota of Object.keys(ROTAS)) {
+      const nomeLimpoRota = chaveRota.replace(/^\d+\s*-\s*/, '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+      const fileLimpo = nomeUpper.normalize('NFD').replace(/[̀-ͯ]/g, '');
+      if (fileLimpo.includes(nomeLimpoRota)) {
+        document.getElementById('selRota').value = chaveRota;
+        document.getElementById('inpConsultor').value = ROTAS[chaveRota].consultor;
+        break;
+      }
+    }
+
+    const isBrutoSidicom = rows.some(r => String(r[0]).trim() === 'FL' || String(r[0]).trim() === 'Total movim');
+    const extraidos = [];
+
+    if (isBrutoSidicom) {
+      // Limpa automaticamente cabeçalhos, linhas vazias, datas soltas e "Total movim"
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const fl = String(r[0]).trim();
+        if (!/^\d{2}$/.test(fl)) continue;
+
+        const numero = String(r[2]).trim().padStart(6, '0');
+        const mov = converterDataExcel(r[4]);
+        const cob = String(r[9]).trim().toUpperCase();
+        const clienteCod = String(r[10]).trim().padStart(6, '0');
+        const nome = String(r[11]).trim().toUpperCase();
+        const valor = parseFloat(r[18]) || parseFloat(r[14]) || 0;
+
+        extraidos.push({
+          numero,
+          clienteCod,
+          nome,
+          cidade: '',
+          mov,
+          cob,
+          valor,
+          situacao: 'PAGO',
+          dh: 0,
+          banco: 0,
+          cct: 0,
+          boleto: 0
+        });
+      }
+    } else {
+      // Caso o usuário abra um arquivo já no formato da Etapa 2 (ex: LAGO DA PEDRA.xls)
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r[0] || String(r[0]).trim() === 'Número') continue;
+        const numero = String(r[0]).trim().padStart(6, '0');
+        const clienteCod = String(r[1]).trim().padStart(6, '0');
+        const nome = String(r[2]).trim().toUpperCase();
+        let cidade = String(r[3]).replace(/\s*-\s*MA$/i, '').trim().toUpperCase();
+        if (cidade === 'MARAJA DO SENA') cidade = 'MARAJÁ DO SENA';
+        const mov = converterDataExcel(r[4]);
+        const cob = String(r[5]).trim().toUpperCase();
+        const valor = parseFloat(r[6]) || 0;
+        const isFalta = String(r[7]).trim().toUpperCase() === 'FALTA';
+
+        extraidos.push({
+          numero,
+          clienteCod,
+          nome,
+          cidade,
+          mov,
+          cob,
+          valor,
+          situacao: isFalta ? 'FALTA' : 'PAGO',
+          dh: isFalta ? 0 : (parseFloat(r[7]) || 0),
+          banco: isFalta ? 0 : (parseFloat(r[8]) || 0),
+          cct: isFalta ? 0 : (parseFloat(r[9]) || 0),
+          boleto: 0
+        });
+      }
+    }
+
+    listaTitulos = extraidos;
+
+    // Ajusta Mês Ref. automaticamente pelo mês predominante de Mov
+    if (listaTitulos.length > 0) {
+      const freq = {};
+      listaTitulos.forEach(t => {
+        if (t.mov) {
+          const ym = t.mov.slice(0, 7);
+          freq[ym] = (freq[ym] || 0) + 1;
+        }
+      });
+      const topMes = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
+      if (topMes) document.getElementById('inpMesRef').value = topMes[0];
+    }
+
+    document.getElementById('badgeCount').textContent = listaTitulos.length;
+    renderTabelaRota();
+    atualizarResultado();
+    abrirAba(2);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function classificarTipo(mov) {
+  const ref = document.getElementById('inpMesRef').value;
+  if (!mov || !ref) return 'À VISTA';
+  return mov.slice(0, 7) === ref ? 'À VISTA' : 'HAVER';
+}
+
+function recalcularClassificacao() {
+  renderTabelaRota();
+  atualizarResultado();
+}
+
+function editarCampo(idx, campo, valor) {
+  const item = listaTitulos[idx];
+  if (campo === 'cidade') {
+    item.cidade = valor;
+  } else if (campo === 'situacao') {
+    item.situacao = valor;
+    if (valor === 'FALTA') {
+      item.dh = 0; item.banco = 0; item.cct = 0; item.boleto = 0;
+    }
+  } else {
+    item[campo] = parseFloat(valor) || 0;
+  }
+  atualizarKPIs();
+  atualizarLinhaDiferenca(idx);
+  atualizarResultado();
+}
+
+function aplicarCidadeEmLote() {
+  const rota = document.getElementById('selRota').value;
+  const cidades = ROTAS[rota] ? ROTAS[rota].cidades : [];
+  if (!cidades.length || !listaTitulos.length) return;
+  const padrao = cidades[0];
+  listaTitulos.forEach(t => { if (!t.cidade) t.cidade = padrao; });
+  renderTabelaRota();
+  atualizarResultado();
+}
+
+function atualizarLinhaDiferenca(idx) {
+  const t = listaTitulos[idx];
+  const el = document.getElementById(`dif_${idx}`);
+  if (!el) return;
+  if (t.situacao === 'FALTA') {
+    el.innerHTML = `<span class="pill pill-falta">FALTA</span>`;
+    return;
+  }
+  const soma = +(t.dh + t.banco + t.cct + t.boleto).toFixed(2);
+  const dif = +(soma - t.valor).toFixed(2);
+  if (Math.abs(dif) < 0.05) {
+    el.innerHTML = `<span class="pill pill-ok">0,00</span>`;
+  } else {
+    el.innerHTML = `<span class="pill pill-err">${dif > 0 ? '+' : ''}${dif.toFixed(2)}</span>`;
+  }
+}
+
+function atualizarKPIs() {
+  let totErp = 0, totDh = 0, totBco = 0, totCct = 0, totBol = 0, faltas = 0, semCid = 0;
+  listaTitulos.forEach(t => {
+    totErp += t.valor;
+    if (!t.cidade) semCid++;
+    if (t.situacao === 'FALTA') {
+      faltas++;
+    } else {
+      totDh += t.dh;
+      totBco += t.banco;
+      totCct += t.cct;
+      totBol += t.boleto;
+    }
+  });
+  document.getElementById('kpiErpTotal').textContent = moeda(totErp);
+  document.getElementById('kpiDhTotal').textContent = moeda(totDh);
+  document.getElementById('kpiBancoTotal').textContent = moeda(totBco);
+  document.getElementById('kpiCctTotal').textContent = moeda(totCct);
+  document.getElementById('kpiBolTotal').textContent = moeda(totBol);
+  document.getElementById('kpiPendencias').textContent = `${faltas} faltas | ${semCid} s/ cidade`;
+}
+
+function renderTabelaRota() {
+  const tbody = document.getElementById('tbodyRota');
+  const busca = document.getElementById('txtBusca').value.toLowerCase();
+  const filtro = document.getElementById('selFiltro').value;
+  const rota = document.getElementById('selRota').value;
+  const cidadesRota = ROTAS[rota] ? ROTAS[rota].cidades : [];
+  const outrasCidades = [...new Set(Object.values(ROTAS).flatMap(r => r.cidades))].filter(c => !cidadesRota.includes(c)).sort();
+
+  atualizarKPIs();
+
+  let html = '';
+  listaTitulos.forEach((t, idx) => {
+    const tipo = classificarTipo(t.mov);
+    const soma = +(t.dh + t.banco + t.cct + t.boleto).toFixed(2);
+    const dif = t.situacao === 'FALTA' ? 0 : +(soma - t.valor).toFixed(2);
+
+    if (busca && !(`${t.numero} ${t.clienteCod} ${t.nome} ${t.cidade}`.toLowerCase().includes(busca))) return;
+    if (filtro === 'SEM_CIDADE' && t.cidade) return;
+    if (filtro === 'DIF' && t.situacao !== 'FALTA' && Math.abs(dif) < 0.05) return;
+    if (filtro === 'AVISTA' && tipo !== 'À VISTA') return;
+    if (filtro === 'HAVER' && tipo !== 'HAVER') return;
+
+    const opts = [`<option value="">-- Cidade --</option>`]
+      .concat(cidadesRota.map(c => `<option value="${c}" ${t.cidade === c ? 'selected' : ''}>${c}</option>`))
+      .concat([`<option disabled>── Outras Rotas ──</option>`])
+      .concat(outrasCidades.map(c => `<option value="${c}" ${t.cidade === c ? 'selected' : ''}>${c}</option>`))
+      .join('');
+
+    let badgeDif = `<span class="pill pill-ok">0,00</span>`;
+    if (t.situacao === 'FALTA') badgeDif = `<span class="pill pill-falta">FALTA</span>`;
+    else if (Math.abs(dif) >= 0.05) badgeDif = `<span class="pill pill-err">${dif > 0 ? '+' : ''}${dif.toFixed(2)}</span>`;
+
+    html += `
+      <tr>
+        <td style="text-align:center;">${t.numero}</td>
+        <td style="text-align:center;">${t.clienteCod}</td>
+        <td>${t.nome}</td>
+        <td>
+          <select style="${!t.cidade ? 'border-color:#DC2626; background:#FEF2F2;' : ''}" onchange="editarCampo(${idx}, 'cidade', this.value)">
+            ${opts}
+          </select>
+        </td>
+        <td style="text-align:center;">${t.mov ? t.mov.split('-').reverse().join('/') : ''}</td>
+        <td style="text-align:center;"><span class="pill ${tipo === 'À VISTA' ? 'pill-avista' : 'pill-haver'}">${tipo}</span></td>
+        <td style="text-align:center;">${t.cob}</td>
+        <td style="text-align:right; font-weight:600;">${t.valor.toFixed(2)}</td>
+        <td>
+          <select onchange="editarCampo(${idx}, 'situacao', this.value); renderTabelaRota();">
+            <option value="PAGO" ${t.situacao === 'PAGO' ? 'selected' : ''}>PAGO</option>
+            <option value="FALTA" ${t.situacao === 'FALTA' ? 'selected' : ''}>FALTA</option>
+          </select>
+        </td>
+        <td><input type="number" step="0.01" class="num" value="${t.dh || ''}" ${t.situacao === 'FALTA' ? 'disabled' : ''} oninput="editarCampo(${idx}, 'dh', this.value)"></td>
+        <td><input type="number" step="0.01" class="num" value="${t.banco || ''}" ${t.situacao === 'FALTA' ? 'disabled' : ''} oninput="editarCampo(${idx}, 'banco', this.value)"></td>
+        <td><input type="number" step="0.01" class="num" value="${t.cct || ''}" ${t.situacao === 'FALTA' ? 'disabled' : ''} oninput="editarCampo(${idx}, 'cct', this.value)"></td>
+        <td><input type="number" step="0.01" class="num" value="${t.boleto || ''}" ${t.situacao === 'FALTA' ? 'disabled' : ''} oninput="editarCampo(${idx}, 'boleto', this.value)"></td>
+        <td style="text-align:center;" id="dif_${idx}">${badgeDif}</td>
+      </tr>
+    `;
+  });
+
+  tbody.innerHTML = html || `<tr><td colspan="14" style="text-align:center; padding:24px; color:#64748B;">Nenhum título para exibir.</td></tr>`;
+}
+
+function atualizarResultado() {
+  const rota = document.getElementById('selRota').value;
+  const consultor = document.getElementById('inpConsultor').value;
+  const resp = document.getElementById('inpResp').value;
+  const dataStr = document.getElementById('inpData').value.split('-').reverse().join('/');
+
+  document.getElementById('lblResRota').textContent = `PRESTAÇÃO DE CONTAS — ROTA ${rota}`;
+  document.getElementById('lblResInfo').textContent = `Consultor(a): ${consultor} | Fechamento: ${resp} | Data: ${dataStr}`;
+
+  const cidades = [...(ROTAS[rota] ? ROTAS[rota].cidades : [])];
+  listaTitulos.forEach(t => {
+    if (t.cidade && !cidades.includes(t.cidade)) cidades.push(t.cidade);
+  });
+  if (listaTitulos.some(t => !t.cidade)) cidades.push('SEM CIDADE DEFINIDA');
+
+  const mapa = {};
+  cidades.forEach(c => {
+    mapa[c] = { h_dh: 0, h_dep: 0, h_car: 0, h_bol: 0, v_dh: 0, v_dep: 0, v_car: 0 };
+  });
+
+  listaTitulos.forEach(t => {
+    if (t.situacao === 'FALTA') return;
+    const cid = t.cidade || 'SEM CIDADE DEFINIDA';
+    if (!mapa[cid]) mapa[cid] = { h_dh: 0, h_dep: 0, h_car: 0, h_bol: 0, v_dh: 0, v_dep: 0, v_car: 0 };
+    const tipo = classificarTipo(t.mov);
+    if (tipo === 'HAVER') {
+      mapa[cid].h_dh += t.dh;
+      mapa[cid].h_dep += t.banco;
+      mapa[cid].h_car += t.cct;
+      mapa[cid].h_bol += t.boleto;
+    } else {
+      mapa[cid].v_dh += t.dh;
+      mapa[cid].v_dep += t.banco + t.boleto;
+      mapa[cid].v_car += t.cct;
+    }
+  });
+
+  const tot = { h_dh: 0, h_dep: 0, h_car: 0, h_bol: 0, v_dh: 0, v_dep: 0, v_car: 0, geral: 0 };
+  let rows = '';
+
+  cidades.forEach(c => {
+    const r = mapa[c];
+    const sub = r.h_dh + r.h_dep + r.h_car + r.h_bol + r.v_dh + r.v_dep + r.v_car;
+    tot.h_dh += r.h_dh; tot.h_dep += r.h_dep; tot.h_car += r.h_car; tot.h_bol += r.h_bol;
+    tot.v_dh += r.v_dh; tot.v_dep += r.v_dep; tot.v_car += r.v_car; tot.geral += sub;
+
+    rows += `
+      <tr>
+        <td style="font-weight:600; ${c === 'SEM CIDADE DEFINIDA' ? 'color:#B91C1C;' : ''}">${c}</td>
+        <td class="num">${numFmt(r.h_dh)}</td>
+        <td class="num">${numFmt(r.h_dep)}</td>
+        <td class="num">${numFmt(r.h_car)}</td>
+        <td class="num">${numFmt(r.h_bol)}</td>
+        <td class="num">${numFmt(r.v_dh)}</td>
+        <td class="num">${numFmt(r.v_dep)}</td>
+        <td class="num">${numFmt(r.v_car)}</td>
+        <td class="num" style="font-weight:700;">${numFmt(sub)}</td>
+      </tr>
+    `;
+  });
+
+  const fmtTot = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  rows += `
+    <tr class="tot-row">
+      <td>TOTAL</td>
+      <td class="num">${fmtTot(tot.h_dh)}</td>
+      <td class="num">${fmtTot(tot.h_dep)}</td>
+      <td class="num">${fmtTot(tot.h_car)}</td>
+      <td class="num">${fmtTot(tot.h_bol)}</td>
+      <td class="num">${fmtTot(tot.v_dh)}</td>
+      <td class="num">${fmtTot(tot.v_dep)}</td>
+      <td class="num">${fmtTot(tot.v_car)}</td>
+      <td class="num">${fmtTot(tot.geral)}</td>
+    </tr>
+  `;
+  document.getElementById('tbodyResultado').innerHTML = rows;
+
+  const dhCheck = parseFloat(document.getElementById('inpDhCheck').value) || 0;
+  const outrosCheck = parseFloat(document.getElementById('inpOutrosCheck').value) || 0;
+  const dhRel = +(tot.h_dh + tot.v_dh).toFixed(2);
+  const outrosRel = +(tot.h_dep + tot.h_car + tot.h_bol + tot.v_dep + tot.v_car).toFixed(2);
+  const dhDif = +(dhCheck - dhRel).toFixed(2);
+  const outrosDif = +(outrosRel - outrosCheck).toFixed(2);
+  const somaRel = +(dhRel + outrosRel).toFixed(2);
+  const totalGeral = +(somaRel + dhDif).toFixed(2);
+
+  document.getElementById('outDhCheck').textContent = moeda(dhCheck);
+  document.getElementById('outDhRel').textContent = moeda(dhRel);
+  document.getElementById('outDhDif').textContent = moeda(dhDif);
+  document.getElementById('outDhDif').style.color = Math.abs(dhDif) > 0.01 ? 'var(--red)' : 'var(--green)';
+
+  document.getElementById('outOutrosCheck').textContent = moeda(outrosCheck);
+  document.getElementById('outOutrosRel').textContent = moeda(outrosRel);
+  document.getElementById('outOutrosDif').textContent = moeda(outrosDif);
+  document.getElementById('outOutrosDif').style.color = Math.abs(outrosDif) > 0.01 ? 'var(--red)' : 'var(--green)';
+
+  document.getElementById('outSomaRel').textContent = moeda(somaRel);
+  document.getElementById('outTotalGeral').textContent = moeda(totalGeral);
+  document.getElementById('lblResComissao').textContent = moeda(somaRel * 0.10);
+}
+
+function zerarSistema() {
+  listaTitulos = [];
+  document.getElementById('erpFile').value = '';
+  document.getElementById('inpDhCheck').value = '';
+  document.getElementById('inpOutrosCheck').value = '';
+  document.getElementById('txtBusca').value = '';
+  document.getElementById('selFiltro').value = 'TODOS';
+  document.getElementById('badgeCount').textContent = '0';
+  renderTabelaRota();
+  atualizarResultado();
+  abrirAba(2);
+}
+
+function baixarExcelCompleto() {
+  const wb = XLSX.utils.book_new();
+  const rota = document.getElementById('selRota').value;
+
+  // Aba 1: Resultado Final
+  const wsRes = XLSX.utils.table_to_sheet(document.querySelector('.res-table'));
+  XLSX.utils.book_append_sheet(wb, wsRes, 'Resultado_Final');
+
+  // Aba 2: Prestação da Rota detalhada
+  const dadosDetalhados = listaTitulos.map(t => ({
+    Numero: t.numero,
+    Clientes: t.clienteCod,
+    NOME: t.nome,
+    Cidade: t.cidade,
+    Mov: t.mov,
+    Tipo: classificarTipo(t.mov),
+    Cob: t.cob,
+    Valor: t.valor,
+    Situacao: t.situacao,
+    DH: t.situacao === 'FALTA' ? 'FALTA' : t.dh,
+    BANCO: t.banco,
+    CCT: t.cct,
+    BOLETO: t.boleto
+  }));
+  const wsPrep = XLSX.utils.json_to_sheet(dadosDetalhados);
+  XLSX.utils.book_append_sheet(wb, wsPrep, 'Prestacao_Rota');
+
+  XLSX.writeFile(wb, `Prestacao_Contas_${rota.replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`);
+}
+</script>
+</body>
+</html>
